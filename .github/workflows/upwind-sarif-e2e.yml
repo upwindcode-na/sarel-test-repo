@@ -1,0 +1,39 @@
+name: Upwind image SARIF e2e
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      # The checkout lets upload-sarif find build/Dockerfile, which every finding points at.
+      - uses: actions/checkout@v4
+
+      - name: Upwind Security ShiftLeft Scan
+        uses: upwindsecurity/shiftleft-create-image-scan-event-action@main
+        with:
+          upwind_client_id: ${{ secrets.UPWIND_CLIENT_ID }}
+          upwind_client_secret: ${{ secrets.UPWIND_CLIENT_SECRET }}
+          upwind_uri: upwind.dev
+          docker_image: python:3.8-slim-buster
+          output_sarif: upwind-image.sarif
+          sarif_dockerfile: build/Dockerfile
+
+      - name: Keep the SARIF file
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: upwind-image-sarif
+          path: upwind-image.sarif
+          if-no-files-found: warn
+
+      - name: Upload to GitHub code scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: upwind-image.sarif
