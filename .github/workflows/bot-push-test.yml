@@ -1,0 +1,28 @@
+# Manual test for shiftleft-webhook-handler UP-17713: pushes made with GITHUB_TOKEN
+# arrive with sender github-actions[bot] (type Bot).
+name: bot-push-test
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Branch to push to
+        default: main
+permissions:
+  contents: write
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Commit as github-actions[bot]
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          date -u +%FT%TZ > bot-push-marker.txt
+          git add bot-push-marker.txt
+          git commit -m "test: bot push to ${TARGET}"
+          git push origin "HEAD:refs/heads/${TARGET}"
